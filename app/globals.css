@@ -1170,3 +1170,48 @@ footer > span {
     transition: none !important;
   }
 }
+
+.launch-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: -6px 0 24px;
+  padding: 16px 20px;
+  border: 1px solid #d8e4c7;
+  border-radius: 8px;
+  background: #eef5e4;
+}
+.launch-strip strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+.launch-strip span {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: #657358;
+}
+.launch-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.share-message {
+  display: block;
+  font-size: 13px;
+  color: #486d35;
+  margin: -12px 0 18px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 720px) {
+  .launch-strip {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 15px;
+  }
+  .launch-actions {
+    flex-wrap: wrap;
+  }
+}

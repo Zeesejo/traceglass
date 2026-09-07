@@ -6,7 +6,7 @@
 
 An open-source AI evidence workbench that connects every sentence to its source.
 
-[Example review](examples/workweek-review.md) · [Quick start](#quick-start) · [How it works](docs/ARCHITECTURE.md) · [Research](docs/RESEARCH.md)
+**[Try the live demo — no signup](https://traceglass-zeesejo.zeesejobs.chatgpt.site/)** · [Example review](examples/workweek-review.md) · [Quick start](#quick-start) · [How it works](docs/ARCHITECTURE.md) · [Research](docs/RESEARCH.md)
 
 ![MIT License](https://img.shields.io/badge/license-MIT-365334?style=flat-square)
 ![Local AI](https://img.shields.io/badge/AI-Ollama-365334?style=flat-square)
@@ -40,6 +40,15 @@ The included fictional workweek study makes the problem tangible:
 - **Portable review reports.** Export Markdown with claims, explanations, quotations, and provenance.
 - **Editable inputs.** Paste text, import Markdown or plain text, and review up to eight sources.
 - **Accessible foundations.** Keyboard-operable controls, labeled dialogs, status icons plus text, responsive layouts, and reduced-motion support.
+
+## Try it in 30 seconds
+
+1. [Open the demo](https://traceglass-zeesejo.zeesejobs.chatgpt.site/). No account or API key needed.
+2. Select claim 02: the draft says burnout fell by **42%**, but its source says **24%**.
+3. Click **Try the correction** to see the sentence become an exact source match.
+4. Add your own text, inspect the evidence, and export a Markdown review.
+
+The example is fictional. The browser demo uses rule-based checks; semantic AI review runs locally with Ollama.
 
 ## Quick start
 

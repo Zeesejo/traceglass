@@ -19,6 +19,7 @@ import {
   Plus,
   ScanLine,
   ShieldCheck,
+  Share2,
   Sparkles,
   X,
 } from 'lucide-react';
@@ -63,7 +64,31 @@ export default function Home() {
   const [error, setError] = useState('');
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [shareMessage, setShareMessage] = useState('');
   const isExample = draft === demo.draft;
+  const correctedDemo = demo.draft.replace('42%', '24%');
+  const demoSourcesUnchanged =
+    JSON.stringify(sources) === JSON.stringify(demo.sources);
+  const demoAvailable =
+    demoSourcesUnchanged && (isExample || draft === correctedDemo);
+  function toggleDemo() {
+    const nextDraft = isExample ? correctedDemo : demo.draft;
+    const next = baselineReview({ draft: nextDraft, sources: demo.sources });
+    setDraft(nextDraft);
+    setReview(next);
+    setSelected('c2');
+    setDirty(false);
+    setError('');
+  }
+  async function shareDemo() {
+    const url = 'https://traceglass-zeesejo.zeesejobs.chatgpt.site/';
+    try {
+      await navigator.clipboard.writeText(url);
+      setShareMessage('Demo link copied. Your documents stay private.');
+    } catch {
+      setShareMessage('Copy this demo link: ' + url);
+    }
+  }
   useEffect(
     () =>
       registerReviewTool((input, result) => {
@@ -218,6 +243,38 @@ export default function Home() {
               <BookOpen size={16} /> How it works
             </Button>
           </div>
+          <div className="launch-strip">
+            <div>
+              <strong>
+                {demoAvailable
+                  ? isExample
+                    ? 'The draft says 42%. The source says 24%.'
+                    : 'Now the draft and source both say 24%.'
+                  : 'Good claims leave a trail.'}
+              </strong>
+              <span>
+                {demoAvailable
+                  ? 'Inspect claim 02 and follow its evidence.'
+                  : 'Share the demo so others can inspect their own evidence.'}
+              </span>
+            </div>
+            <div className="launch-actions">
+              {demoAvailable && (
+                <Button variant="outline" disabled={busy} onClick={toggleDemo}>
+                  {isExample ? 'Try the correction' : 'Reset example'}{' '}
+                  <ArrowRight size={15} />
+                </Button>
+              )}
+              <Button variant="ghost" onClick={shareDemo}>
+                <Share2 size={15} /> Share demo
+              </Button>
+            </div>
+          </div>
+          {shareMessage && (
+            <output className="share-message" aria-live="polite">
+              {shareMessage}
+            </output>
+          )}
           <div className="workspace-bar">
             <div className="workspace-name">
               <Layers3 size={19} />
