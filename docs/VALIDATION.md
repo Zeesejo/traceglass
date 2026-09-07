@@ -1,0 +1,19 @@
+# Validation
+
+## Software checks
+
+Run npm test for deterministic Node tests. The test suite covers exact matching, changed numbers, conservative negation handling, unsupported content, sentence boundaries, repeated-quote offsets, input bounds, model output validation, structured-output transport, and local HTTP boundaries.
+
+Run npm run typecheck, npm run lint, and npm run build for the remaining release checks. Lint excludes the bundled component catalog and its mobile hook; application code is checked.
+
+## What these checks do not establish
+
+The fixtures are authored regression cases. They do not measure real-world accuracy, generalization, or hallucination-detection quality. No ALCE or RAGTruth benchmark has been run.
+
+The model adapter is exercised with mock HTTP responses. A real Ollama inference run requires the user to install and serve a model. No real-model speed or quality claim is made.
+
+Broad browser interaction testing and screenshot-based visual QA have not been performed. The preview route is checked for a successful HTTP response. Optional WebMCP contract validation is recorded separately when a supporting browser is available.
+
+## Browser agent-tool contract
+
+Verified in a supporting browser on 7 September 2026: review_evidence registered with the expected schema, a valid request updated the visible workspace and returned a supported claim with exact offsets, and an empty draft was rejected without changing the workspace. The sample workspace was restored afterward.
