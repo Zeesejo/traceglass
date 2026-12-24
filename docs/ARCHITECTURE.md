@@ -6,11 +6,11 @@ Draft + sources → validate bounds → split into sentences → retrieve candid
 
 ## Baseline
 
-The engine segments English sentences using Intl.Segmenter, then tokenizes Unicode letters and numbers. It removes a small English stopword list and computes unique query-token overlap against each source sentence. A candidate needs at least 0.25 overlap; the three highest-ranked candidates are retained.
+The engine segments English sentences using Intl.Segmenter, then tokenizes Unicode letters and numbers. It removes a small English stopword list and computes unique query-token overlap against each source sentence. Nonempty normalized exact matches rank ahead of lexical matches (even when all tokens are stopwords); other candidates need at least 0.25 overlap. The three highest-ranked candidates are retained.
 
 Normalized exact sentence equality produces “Supported.” With at least 0.6 overlap, a claim number absent from a candidate containing numbers produces “Possible conflict.” This is only a heuristic: differences may refer to distinct metrics or periods. Remaining matches require review. No match produces “No evidence.”
 
-Ties preserve source order. Retrieval is recomputed per review; there is no persistent index or vector database.
+Ties within the same rank preserve source order. A review builds a temporary index of original passage offsets, normalized text and unique token sets once and reuses it across claims in both baseline and AI modes. The index is not persisted; there is no vector database.
 
 ## AI path
 
