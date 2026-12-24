@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   baselineReview,
+  createRetriever,
   retrieve,
   sentences,
   validateInput,
@@ -79,4 +80,51 @@ void test('report includes the mode and only verbatim evidence', () => {
   assert.match(output, /Rule-based baseline/);
   assert.match(output, /reduced reported burnout by 24%/);
   assert.match(output, /not a fact-check/);
+});
+
+void test('exact support outranks more than three tied lexical candidates', () => {
+  const draft = 'The product is safe to use.';
+  const sources = [
+    { id: 's1', title: 'One', text: 'A product is safe to use.' },
+    { id: 's2', title: 'Two', text: 'The product was safe to use.' },
+    { id: 's3', title: 'Three', text: 'The product is safe for use.' },
+    { id: 's4', title: 'Four', text: 'Intro. The product is safe to use.' },
+  ];
+  const review = baselineReview({ draft, sources });
+  assert.equal(review.claims[0].verdict, 'supported');
+  assert.equal(review.claims[0].evidence[0].sourceId, 's4');
+  assert.equal(retrieve(draft, sources)[0].sourceId, 's4');
+});
+
+void test('exact short sentences survive stopword filtering without matching unrelated text', () => {
+  const sources = [{ id: 's', title: 'Source', text: 'It is. It was.' }];
+  assert.equal(
+    baselineReview({ draft: 'It is.', sources }).claims[0].verdict,
+    'supported',
+  );
+  assert.deepEqual(retrieve('It can.', sources), []);
+  assert.deepEqual(
+    retrieve('...', [{ id: 's', title: 'Source', text: '...' }]),
+    [],
+  );
+});
+
+void test('reusable retrieval preserves offsets, limits and result isolation', () => {
+  const source = {
+    id: 's',
+    title: 'Report',
+    text: '😀 Intro.\r\n  Café sales grew.\nCafé sales grew.',
+  };
+  const lookup = createRetriever([source]);
+  const claim = 'Café sales grew.';
+  const matches = lookup(claim);
+  assert.equal(matches.length, 2);
+  assert.deepEqual(matches, retrieve(claim, [source]));
+  for (const e of matches)
+    assert.equal(source.text.slice(e.start, e.end), e.quote);
+  assert.ok(matches[0].start < matches[1].start);
+  assert.deepEqual(lookup(claim, 1), matches.slice(0, 1));
+  assert.deepEqual(lookup(claim, 0), []);
+  matches[0].quote = 'Modified outside the index';
+  assert.equal(lookup(claim)[0].quote, claim);
 });

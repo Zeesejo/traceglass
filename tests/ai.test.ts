@@ -80,3 +80,17 @@ void test('cloud models and remote Ollama endpoints are rejected before transmis
     /locally installed/,
   );
 });
+
+void test('AI preparation includes an exact candidate after tied near matches', () => {
+  const draft = 'The product is safe to use.';
+  const sources = [
+    { id: 's1', title: 'One', text: 'A product is safe to use.' },
+    { id: 's2', title: 'Two', text: 'The product was safe to use.' },
+    { id: 's3', title: 'Three', text: 'The product is safe for use.' },
+    { id: 's4', title: 'Four', text: draft },
+  ];
+  const prepared = prepareReview({ draft, sources });
+  assert.equal(prepared.claims[0].candidates.length, 3);
+  assert.equal(prepared.claims[0].candidates[0].sourceId, 's4');
+  assert.equal(prepared.claims[0].candidates[0].quote, draft);
+});

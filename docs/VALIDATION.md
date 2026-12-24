@@ -2,7 +2,7 @@
 
 ## Software checks
 
-Run npm test for deterministic Node tests. The test suite covers exact matching, changed numbers, conservative negation handling, unsupported content, sentence boundaries, repeated-quote offsets, input bounds, model output validation, structured-output transport, and local HTTP boundaries.
+Run npm test for deterministic Node tests. The test suite covers exact matching (including exact candidates hidden behind lexical ties and stopword-only sentences), changed numbers, conservative negation handling, unsupported content, sentence boundaries, repeated-quote offsets including Unicode and mixed line endings, reusable retrieval, input bounds, model output validation, structured-output transport, and local HTTP boundaries.
 
 Run npm run typecheck, npm run lint, and npm run build for the remaining release checks. Lint excludes the bundled component catalog and its mobile hook; application code is checked.
 

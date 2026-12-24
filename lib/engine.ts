@@ -102,16 +102,46 @@ function tokens(text: string) {
 function numbers(text: string): string[] {
   return text.match(/\b\d+(?:[.,]\d+)*(?:%|\b)/g) ?? [];
 }
-function overlap(a: string[], b: string[]) {
-  const set = new Set(b);
-  return a.filter((t) => set.has(t)).length / Math.max(1, a.length);
+function overlap(a: string[], b: ReadonlySet<string>) {
+  return a.filter((t) => b.has(t)).length / Math.max(1, a.length);
 }
 function normalize(text: string) {
   return text
     .toLowerCase()
     .replace(/\s+/g, ' ')
+    .trim()
     .replace(/[.!?]+$/, '')
     .trim();
+}
+
+/** Index a snapshot of source passages once for a multi-claim review. */
+export function createRetriever(sources: Source[]) {
+  const passages = sources.flatMap((source) => {
+    let cursor = 0;
+    return sentences(source.text).map((quote) => {
+      const start = source.text.indexOf(quote, cursor);
+      cursor = start + quote.length;
+      return {
+        evidence: { sourceId: source.id, quote, start, end: cursor },
+        normalized: normalize(quote),
+        terms: new Set(tokens(quote)),
+      };
+    });
+  });
+  return (claim: string, limit = 3): Evidence[] => {
+    const query = tokens(claim);
+    const normalized = normalize(claim);
+    return passages
+      .map((passage) => ({
+        evidence: passage.evidence,
+        exact: normalized !== '' && passage.normalized === normalized,
+        score: overlap(query, passage.terms),
+      }))
+      .filter((e) => e.exact || e.score >= 0.25)
+      .sort((a, b) => Number(b.exact) - Number(a.exact) || b.score - a.score)
+      .slice(0, limit)
+      .map(({ evidence }) => ({ ...evidence }));
+  };
 }
 
 export function retrieve(
@@ -119,32 +149,14 @@ export function retrieve(
   sources: Source[],
   limit = 3,
 ): Evidence[] {
-  const query = tokens(claim);
-  return sources
-    .flatMap((source) => {
-      let cursor = 0;
-      return sentences(source.text).map((quote) => {
-        const start = source.text.indexOf(quote, cursor);
-        cursor = start + quote.length;
-        return {
-          sourceId: source.id,
-          quote,
-          start,
-          end: cursor,
-          score: overlap(query, tokens(quote)),
-        };
-      });
-    })
-    .filter((e) => e.score >= 0.25)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit)
-    .map(({ score: _score, ...e }) => e);
+  return createRetriever(sources)(claim, limit);
 }
 
 export function baselineReview(value: unknown): Review {
   const { draft, sources } = validateInput(value);
+  const findEvidence = createRetriever(sources);
   const claims = sentences(draft).map((text, i): Claim => {
-    const evidence = retrieve(text, sources);
+    const evidence = findEvidence(text);
     const exact = evidence.find((e) => normalize(e.quote) === normalize(text));
     if (exact)
       return {
@@ -167,7 +179,7 @@ export function baselineReview(value: unknown): Review {
       };
     const nums = numbers(text);
     const mismatch =
-      overlap(tokens(text), tokens(best.quote)) >= 0.6 &&
+      overlap(tokens(text), new Set(tokens(best.quote))) >= 0.6 &&
       nums.length > 0 &&
       numbers(best.quote).length > 0 &&
       nums.some((n) => !numbers(best.quote).includes(n));
