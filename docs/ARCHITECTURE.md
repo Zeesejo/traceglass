@@ -34,7 +34,7 @@ Correct quotes do not prove entailment. Prompt injection and semantic mistakes r
 
 The baseline runs entirely in browser memory. It uses no analytics, remote fonts, cookies, or persistence. The static host still sees ordinary page requests.
 
-The optional Node server binds to 127.0.0.1, checks Host and Origin, accepts only JSON review requests, and serves files only from the exported static directory. It does not accept endpoint URLs from browser requests. Ollama configuration comes from local environment variables and must use a loopback HTTP URL. No model credentials are needed.
+The optional Node server binds to 127.0.0.1, checks Host and Origin, accepts only JSON review requests, and serves files only from the exported static directory. It does not accept endpoint URLs from browser requests. Ollama configuration comes from local environment variables and must use a loopback HTTP URL. HTTP redirects are not followed, even to another local endpoint; configure the direct Ollama address. No model credentials are needed.
 
 The static export is deployable independently of the local server. The hosted demo intentionally lacks the local AI endpoint.
 
