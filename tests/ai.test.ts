@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createServer, type Server } from 'node:http';
+import { once } from 'node:events';
 import { aiReview, prepareReview, validateModelReview } from '../lib/ai.ts';
 const input = {
   draft: 'Revenue grew by 15%.',
@@ -50,6 +52,7 @@ void test('model transport uses structured output and never changes original cla
   const r = await aiReview(input, {
     fetcher: async (_url, init) => {
       const request = JSON.parse(init!.body as string);
+      assert.equal(init?.redirect, 'manual');
       assert.equal(request.stream, false);
       assert.equal(request.format.type, 'object');
       assert.match(request.messages[0].content, /untrusted data/);
@@ -61,6 +64,51 @@ void test('model transport uses structured output and never changes original cla
   });
   assert.equal(r.claims[0].text, input.draft);
 });
+
+async function listenLocal(server: Server) {
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('No local port');
+  return 'http://127.0.0.1:' + address.port;
+}
+
+async function closeLocal(server: Server) {
+  if (!server.listening) return;
+  await new Promise<void>((resolve, reject) =>
+    server.close((error) => (error ? reject(error) : resolve())),
+  );
+}
+
+void test('the local model client never follows redirects to another endpoint', async () => {
+  let received = 0;
+  let status = 307;
+  const target = createServer((req, res) => {
+    received++;
+    req.resume();
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ message: { content: JSON.stringify(good) } }));
+  });
+  let targetUrl = '';
+  const redirector = createServer((req, res) => {
+    req.resume();
+    res.writeHead(status, { Location: targetUrl + '/redirect-target' });
+    res.end();
+  });
+  try {
+    targetUrl = await listenLocal(target);
+    const baseUrl = await listenLocal(redirector);
+    for (const code of [307, 308, 301, 302, 303]) {
+      status = code;
+      await assert.rejects(aiReview(input, { baseUrl }), /redirect/i);
+      assert.equal(received, 0, 'redirect destination was contacted');
+    }
+  } finally {
+    await closeLocal(redirector);
+    await closeLocal(target);
+  }
+});
+
 void test('malformed model JSON fails explicitly', async () => {
   await assert.rejects(
     aiReview(input, {
