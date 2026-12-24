@@ -175,6 +175,8 @@ export async function aiReview(
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      // Do not allow the checked loopback endpoint to forward source text.
+      redirect: 'manual',
       signal: AbortSignal.timeout(150000),
       body: JSON.stringify({
         model,
@@ -199,6 +201,12 @@ export async function aiReview(
       }),
     },
   );
+  if (response.status >= 300 && response.status < 400) {
+    await response.body?.cancel();
+    throw new Error(
+      'Ollama returned an HTTP redirect. Configure its direct local endpoint; redirects are not allowed.',
+    );
+  }
   if (!response.ok)
     throw new Error(
       response.status === 404
