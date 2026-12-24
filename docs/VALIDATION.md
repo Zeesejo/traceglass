@@ -6,6 +6,8 @@ Run npm test for deterministic Node tests. The test suite covers exact matching 
 
 Run npm run typecheck, npm run lint, and npm run build for the remaining release checks. Lint excludes the bundled component catalog and its mobile hook; application code is checked.
 
+Model transport tests also verify refusal of HTTP redirects using two separate loopback test servers.
+
 ## What these checks do not establish
 
 The fixtures are authored regression cases. They do not measure real-world accuracy, generalization, or hallucination-detection quality. No ALCE or RAGTruth benchmark has been run.
