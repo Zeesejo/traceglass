@@ -1,5 +1,5 @@
 import {
-  retrieve,
+  createRetriever,
   sentences,
   validateInput,
   type Claim,
@@ -46,10 +46,11 @@ export const reviewSchema = {
 
 export function prepareReview(input: unknown) {
   const validated = validateInput(input);
+  const findEvidence = createRetriever(validated.sources);
   const claims = sentences(validated.draft).map((text, i) => ({
     id: 'c' + (i + 1),
     text,
-    candidates: retrieve(text, validated.sources).filter(
+    candidates: findEvidence(text).filter(
       (e) => e.quote.length <= 3500,
     ),
   }));
