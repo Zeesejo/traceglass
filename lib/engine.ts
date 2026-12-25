@@ -197,32 +197,55 @@ export function baselineReview(value: unknown): Review {
   return { mode: 'baseline', claims, createdAt: new Date().toISOString() };
 }
 
+/** Escape supplied text without modifying the underlying claim or evidence. */
+function markdownLiteral(value: string): string {
+  return value
+    .split(/\r\n|\r|\n/)
+    .map((line) =>
+      line
+        // Escape inline and block syntax, including GFM URI/email autolinks.
+        .replace(/[\\`*_[\]{}()<>#+=!~|&:@-]/g, '\\$&')
+        .replace(/(^[ \t]*\d{1,9})\./, '$1\\.')
+        .replace(/www\./gi, (match) => match.slice(0, -1) + '\\.')
+        // Leading indentation must not introduce code blocks. Escaping edge
+        // whitespace also keeps a multiline title inside its generated bold span.
+        .replace(/^[ \t]+|[ \t]+$/g, (space) =>
+          [...space].map((c) => (c === ' ' ? '&#32;' : '&#9;')).join(''),
+        ),
+    )
+    .join('<br>');
+}
+
 export function reportMarkdown(review: Review, sources: Source[]): string {
   return [
     '# Traceglass evidence review',
     '',
-    'Generated: ' + review.createdAt,
+    'Generated: ' + markdownLiteral(review.createdAt),
     'Mode: ' +
-      (review.mode === 'ai' ? 'AI · ' + review.model : 'Rule-based baseline'),
+      (review.mode === 'ai'
+        ? 'AI · ' + markdownLiteral(review.model ?? 'Unknown model')
+        : 'Rule-based baseline'),
     '',
     '> This is a source-grounding review, not a fact-check. All verdicts require human judgment.',
     '',
     ...review.claims.flatMap((c, i) => [
       '## ' + (i + 1) + '. ' + verdictLabels[c.verdict],
       '',
-      c.text,
+      markdownLiteral(c.text),
       '',
-      c.reason,
+      markdownLiteral(c.reason),
       '',
       ...c.evidence.flatMap((e) => [
         '**' +
-          (sources.find((s) => s.id === e.sourceId)?.title ?? e.sourceId) +
+          markdownLiteral(
+            sources.find((s) => s.id === e.sourceId)?.title ?? e.sourceId,
+          ) +
           '** · characters ' +
           e.start +
           '–' +
           e.end,
         '',
-        ...e.quote.split('\n').map((line) => '> ' + line),
+        '> ' + markdownLiteral(e.quote),
         '',
       ]),
     ]),

@@ -20,6 +20,10 @@ The output validator enforces claim identity, completeness, allowed verdicts, ev
 
 Correct quotes do not prove entailment. Prompt injection and semantic mistakes remain possible; human inspection remains essential.
 
+## Markdown export
+
+The export formats only report-generated headings, verdicts and annotations as Markdown. Claims, source titles, evidence quotations and model-provided text are escaped for literal display in CommonMark/GFM renderers; generated line breaks preserve multiline content. The escaping is an export-only transformation: evidence strings and their UTF-16 start/end offsets still refer to the unchanged original source. Renderers that apply additional linkification or strip inline HTML can display the exported text differently.
+
 ## Bounds
 
 - Draft: 12,000 characters and at most 60 sentences.

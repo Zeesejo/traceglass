@@ -161,3 +161,71 @@ void test('punctuation-only passages cannot establish support', () => {
   assert.deepEqual(retrieve(draft, sources), []);
   assert.equal(baselineReview({ draft, sources }).claims[0].verdict, 'missing');
 });
+
+void test('Markdown export renders literal emphasis markers and keeps source offsets', () => {
+  const draft = 'The literal identifier is *alpha*.';
+  const sources = [{ id: 's', title: 'Checklist [draft] *v2*', text: draft }];
+  const review = baselineReview({ draft, sources });
+  const original = structuredClone(review);
+  const output = reportMarkdown(review, sources);
+
+  assert.equal(review.claims[0].verdict, 'supported');
+  const evidence = review.claims[0].evidence[0];
+  assert.equal(sources[0].text.slice(evidence.start, evidence.end), draft);
+  assert.deepEqual(review, original);
+  assert.ok(output.includes(String.raw`The literal identifier is \*alpha\*.`));
+  assert.ok(output.includes(String.raw`**Checklist \[draft\] \*v2\***`));
+  assert.ok(
+    output.includes(
+      String.raw`> The literal identifier is \*alpha\*.`,
+    ),
+  );
+});
+
+void test('Markdown export keeps multiline source and model strings inside literal content', () => {
+  const quote =
+    '😀 First line.\r\n# New section\n\n    code\n<script>\nwww.example.test';
+  const title = 'Title\n\n# injected [link](https://example.test)';
+  const reason =
+    '1. First\n- second\n<script> &lt; ![image](https://example.test)\nname@example.test';
+  const sources = [{ id: 's', title, text: quote }];
+  const review = {
+    mode: 'ai' as const,
+    model: '*model*',
+    createdAt: '2026-01-01T00:00:00Z',
+    claims: [
+      {
+        id: 'c1',
+        text: '[click](https://example.test)',
+        reason,
+        verdict: 'review' as const,
+        evidence: [{ sourceId: 's', quote, start: 0, end: quote.length }],
+      },
+    ],
+  };
+  const output = reportMarkdown(review, sources);
+
+  assert.deepEqual(
+    output.split('\n').filter((line) => /^#/.test(line)),
+    ['# Traceglass evidence review', '## 1. Needs review'],
+  );
+  assert.ok(output.includes(String.raw`AI · \*model\*`));
+  assert.ok(output.includes(String.raw`\[click\]\(https\://example.test\)`));
+  assert.ok(
+    output.includes(
+      String.raw`Title<br><br>\# injected \[link\]\(https\://example.test\)`,
+    ),
+  );
+  assert.ok(
+    output.includes(
+      String.raw`1\. First<br>\- second<br>\<script\> \&lt; \!\[image\]\(https\://example.test\)<br>name\@example.test`,
+    ),
+  );
+  assert.ok(
+    output.includes(
+      String.raw`> 😀 First line.<br>\# New section<br><br>&#32;&#32;&#32;&#32;code<br>\<script\><br>www\.example.test`,
+    ),
+  );
+  assert.ok(!output.includes('<script>'));
+  assert.equal(sources[0].text.slice(0, review.claims[0].evidence[0].end), quote);
+});
