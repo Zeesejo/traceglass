@@ -45,7 +45,12 @@ export function makeServer(
       return json(res, 403, {
         error: 'Cross-origin requests are not allowed.',
       });
-    const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+    let url: URL;
+    try {
+      url = new URL(req.url ?? '/', 'http://127.0.0.1');
+    } catch {
+      return json(res, 400, { error: 'Invalid request target.' });
+    }
     if (url.pathname === '/api/health')
       return json(res, 200, {
         mode: 'local',
@@ -53,7 +58,11 @@ export function makeServer(
       });
     if (url.pathname === '/api/review') {
       if (req.method !== 'POST') return json(res, 405, { error: 'Use POST.' });
-      if (!req.headers['content-type']?.startsWith('application/json'))
+      const mediaType = req.headers['content-type']
+        ?.split(';', 1)[0]
+        .trim()
+        .toLowerCase();
+      if (mediaType !== 'application/json')
         return json(res, 415, { error: 'Use application/json.' });
       if (active)
         return json(res, 429, {
