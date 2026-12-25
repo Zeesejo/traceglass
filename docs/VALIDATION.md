@@ -8,6 +8,8 @@ Run npm run typecheck, npm run lint, and npm run build for the remaining release
 
 Model transport tests also verify refusal of HTTP redirects using two separate loopback test servers.
 
+Exact-match regression cases distinguish questions from assertions, differently capitalized scientific terms, and punctuation-only passages while preserving original offsets and whitespace-tolerant matching.
+
 ## What these checks do not establish
 
 The fixtures are authored regression cases. They do not measure real-world accuracy, generalization, or hallucination-detection quality. No ALCE or RAGTruth benchmark has been run.
