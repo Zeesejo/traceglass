@@ -10,6 +10,8 @@ Model transport tests also verify refusal of HTTP redirects using two separate l
 
 Exact-match regression cases distinguish questions from assertions, differently capitalized scientific terms, and punctuation-only passages while preserving original offsets and whitespace-tolerant matching.
 
+Local HTTP regression checks also send malformed request targets directly to a loopback server and verify it remains healthy. JSON media type checks accept case-insensitive `application/json` with parameters, reject lookalike names, and never invoke the reviewer for rejected content types.
+
 ## What these checks do not establish
 
 The fixtures are authored regression cases. They do not measure real-world accuracy, generalization, or hallucination-detection quality. No ALCE or RAGTruth benchmark has been run.
