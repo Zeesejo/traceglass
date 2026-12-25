@@ -8,7 +8,7 @@ Draft + sources → validate bounds → split into sentences → retrieve candid
 
 The engine segments English sentences using Intl.Segmenter, then tokenizes Unicode letters and numbers. It removes a small English stopword list and computes unique query-token overlap against each source sentence. Nonempty normalized exact matches rank ahead of lexical matches (even when all tokens are stopwords); other candidates need at least 0.25 overlap. The three highest-ranked candidates are retained.
 
-Normalized exact sentence equality produces “Supported.” With at least 0.6 overlap, a claim number absent from a candidate containing numbers produces “Possible conflict.” This is only a heuristic: differences may refer to distinct metrics or periods. Remaining matches require review. No match produces “No evidence.”
+Exact sentence equality after collapsing whitespace produces “Supported.” Exact matching preserves capitalization and punctuation; otherwise a question could be treated as an assertion, or differently capitalized scientific symbols could be conflated. Punctuation-only passages are excluded from exact matching. Case-insensitive lexical retrieval still supplies related passages for manual review. With at least 0.6 overlap, a claim number absent from a candidate containing numbers produces “Possible conflict.” This is only a heuristic: differences may refer to distinct metrics or periods. Remaining matches require review. No match produces “No evidence.”
 
 Ties within the same rank preserve source order. A review builds a temporary index of original passage offsets, normalized text and unique token sets once and reuses it across claims in both baseline and AI modes. The index is not persisted; there is no vector database.
 
