@@ -106,12 +106,10 @@ function overlap(a: string[], b: ReadonlySet<string>) {
   return a.filter((t) => b.has(t)).length / Math.max(1, a.length);
 }
 function normalize(text: string) {
-  return text
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/[.!?]+$/, '')
-    .trim();
+  // Only ignore layout whitespace. Case and punctuation can change meaning
+  // (e.g. Co vs CO or a question vs a declarative statement).
+  const normalized = text.replace(/\s+/g, ' ').trim();
+  return /[\p{L}\p{N}]/u.test(normalized) ? normalized : '';
 }
 
 /** Index a snapshot of source passages once for a multi-claim review. */
@@ -157,7 +155,10 @@ export function baselineReview(value: unknown): Review {
   const findEvidence = createRetriever(sources);
   const claims = sentences(draft).map((text, i): Claim => {
     const evidence = findEvidence(text);
-    const exact = evidence.find((e) => normalize(e.quote) === normalize(text));
+    const normalized = normalize(text);
+    const exact = normalized
+      ? evidence.find((e) => normalize(e.quote) === normalized)
+      : undefined;
     if (exact)
       return {
         id: 'c' + (i + 1),
