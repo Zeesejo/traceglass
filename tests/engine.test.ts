@@ -128,3 +128,36 @@ void test('reusable retrieval preserves offsets, limits and result isolation', (
   matches[0].quote = 'Modified outside the index';
   assert.equal(lookup(claim)[0].quote, claim);
 });
+
+void test('questions and differently capitalized terms cannot establish exact support', () => {
+  for (const [draft, text] of [
+    ['The battery is approved.', 'The battery is approved?'],
+    ['The sample contains Co.', 'The sample contains CO.'],
+    ['The device is approved!', 'The device is approved.'],
+    ['The device is approved.', 'The device is approved'],
+  ]) {
+    const sources = [{ id: 's', title: 'Source', text }];
+    const claim = baselineReview({ draft, sources }).claims[0];
+    assert.equal(claim.verdict, 'review', text);
+    assert.equal(claim.evidence[0].quote, text);
+  }
+});
+
+void test('only whitespace normalization is permitted for an exact match', () => {
+  const draft = 'The sample contains Co.';
+  const sources = [
+    { id: 'a', title: 'Different term', text: 'The sample contains CO.' },
+    { id: 'b', title: 'Original term', text: 'The sample  contains\tCo.' },
+  ];
+  const claim = baselineReview({ draft, sources }).claims[0];
+  assert.equal(claim.verdict, 'supported');
+  assert.equal(claim.evidence[0].sourceId, 'b');
+  assert.equal(claim.evidence[0].quote, sources[1].text);
+});
+
+void test('punctuation-only passages cannot establish support', () => {
+  const draft = '---';
+  const sources = [{ id: 's', title: 'Source', text: draft }];
+  assert.deepEqual(retrieve(draft, sources), []);
+  assert.equal(baselineReview({ draft, sources }).claims[0].verdict, 'missing');
+});
