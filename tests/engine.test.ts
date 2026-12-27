@@ -161,3 +161,24 @@ void test('punctuation-only passages cannot establish support', () => {
   assert.deepEqual(retrieve(draft, sources), []);
   assert.equal(baselineReview({ draft, sources }).claims[0].verdict, 'missing');
 });
+
+void test('baseline retrieval does not apply the local AI passage length limit', () => {
+  const draft = 'Measured thrust was 42 newtons.';
+  const quote =
+    'Measured thrust was 42 newtons with ' +
+    'additional context '.repeat(200) +
+    'recorded.';
+  const sources = [
+    { id: 'long', title: 'Long passage', text: quote },
+    {
+      id: 'short',
+      title: 'Short passage',
+      text: 'Measured thrust was 42 newtons on the test stand.',
+    },
+  ];
+  assert.equal(retrieve(draft, sources)[0].quote, quote);
+  assert.equal(
+    baselineReview({ draft, sources }).claims[0].evidence[0].quote,
+    quote,
+  );
+});

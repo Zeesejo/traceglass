@@ -46,13 +46,15 @@ export const reviewSchema = {
 
 export function prepareReview(input: unknown) {
   const validated = validateInput(input);
-  const findEvidence = createRetriever(validated.sources);
+  // Exclude passages that cannot fit the per-candidate bound before ranking,
+  // so oversized matches do not consume the available candidate slots.
+  const findEvidence = createRetriever(validated.sources, {
+    maxQuoteLength: 3500,
+  });
   const claims = sentences(validated.draft).map((text, i) => ({
     id: 'c' + (i + 1),
     text,
-    candidates: findEvidence(text).filter(
-      (e) => e.quote.length <= 3500,
-    ),
+    candidates: findEvidence(text),
   }));
   // Bound the prompt instead of silently dropping later claims or source material.
   if (JSON.stringify(claims).length > 60000)

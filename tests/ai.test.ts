@@ -142,3 +142,78 @@ void test('AI preparation includes an exact candidate after tied near matches', 
   assert.equal(prepared.claims[0].candidates[0].sourceId, 's4');
   assert.equal(prepared.claims[0].candidates[0].quote, draft);
 });
+
+void test('AI preparation fills candidate slots after skipping oversized passages', () => {
+  const draft = 'The measured thrust was 42 newtons.';
+  const oversized =
+    'The measured thrust was 42 newtons with ' +
+    'additional context '.repeat(200) +
+    'recorded.';
+  const eligible = 'Measured thrust was 42 newtons on the test stand.';
+  const sources = [
+    { id: 'long1', title: 'Long one', text: oversized },
+    { id: 'long2', title: 'Long two', text: oversized },
+    { id: 'long3', title: 'Long three', text: oversized },
+    {
+      id: 'short1',
+      title: 'Short one',
+      text: '😀 ' + 'extra '.repeat(600) + eligible + '\r\n  ' + eligible,
+    },
+    { id: 'short2', title: 'Short two', text: eligible },
+    { id: 'short3', title: 'Short three', text: eligible },
+    { id: 'short4', title: 'Short four', text: eligible },
+  ];
+  const prepared = prepareReview({ draft, sources });
+  const candidates = prepared.claims[0].candidates;
+  assert.deepEqual(
+    candidates.map((candidate) => candidate.sourceId),
+    ['short1', 'short2', 'short3'],
+  );
+  for (const candidate of candidates) {
+    const source = sources.find((s) => s.id === candidate.sourceId)!;
+    assert.equal(source.text.slice(candidate.start, candidate.end), eligible);
+  }
+  const review = validateModelReview(
+    {
+      claims: [
+        {
+          id: 'c1',
+          verdict: 'supported',
+          reason: 'The available passage states the measured thrust.',
+          evidence: [{ sourceId: 'short1', quote: eligible }],
+        },
+      ],
+    },
+    prepared,
+    'test',
+  );
+  assert.equal(review.claims[0].verdict, 'supported');
+  assert.equal(
+    review.claims[0].evidence[0].start,
+    sources[3].text.lastIndexOf(eligible),
+  );
+});
+
+void test('AI candidate length limit is inclusive and never truncates evidence', () => {
+  const draft = 'Measured thrust was 42 newtons.';
+  const prefix = 'Measured thrust was 42 newtons with ';
+  const atLimit = prefix + 'x'.repeat(3500 - prefix.length - 1) + '.';
+  const overLimit = prefix + 'x'.repeat(3501 - prefix.length - 1) + '.';
+  const longSources = [
+    { id: 'long1', title: 'Long one', text: overLimit },
+    { id: 'long2', title: 'Long two', text: overLimit },
+    { id: 'long3', title: 'Long three', text: overLimit },
+  ];
+  assert.deepEqual(
+    prepareReview({ draft, sources: longSources }).claims[0].candidates,
+    [],
+  );
+  const sources = [
+    ...longSources,
+    { id: 'boundary', title: 'Boundary', text: atLimit },
+  ];
+  const candidates = prepareReview({ draft, sources }).claims[0].candidates;
+  assert.deepEqual(candidates, [
+    { sourceId: 'boundary', quote: atLimit, start: 0, end: 3500 },
+  ]);
+});

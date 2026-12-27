@@ -14,7 +14,7 @@ Ties within the same rank preserve source order. A review builds a temporary ind
 
 ## AI path
 
-The same retrieved candidates are passed to Ollama with a JSON Schema. The model labels each original sentence and supplies short reasoning plus verbatim quotes. Input text is explicitly treated as untrusted data in the system prompt. The model has no tools, credentials, or file access through this application.
+The same ranking logic is used for Ollama, with passages longer than 3,500 UTF-16 code units excluded before ranking and limiting to three candidates. This leaves candidate slots available for shorter relevant passages without truncating quotations or changing the baseline. The retrieved candidates are passed to Ollama with a JSON Schema. The model labels each original sentence and supplies short reasoning plus verbatim quotes. Input text is explicitly treated as untrusted data in the system prompt. The model has no tools, credentials, or file access through this application.
 
 The output validator enforces claim identity, completeness, allowed verdicts, evidence limits, and quote provenance within the retrieved candidates for that claim. Invalid provenance downgrades the claim. Original draft text is never taken from model output.
 
@@ -24,7 +24,7 @@ Correct quotes do not prove entailment. Prompt injection and semantic mistakes r
 
 - Draft: 12,000 characters and at most 60 sentences.
 - Sources: 1–8, at most 30,000 characters each and 100,000 total.
-- Candidate passages: top 3 per sentence; AI omits passages longer than 3,500 characters.
+- Candidate passages: top 3 per sentence; AI omits passages longer than 3,500 UTF-16 code units before selecting the top three.
 - AI prompt data: at most 60,000 serialized characters. Larger inputs fail explicitly.
 - Local HTTP request: at most 500 KB; one active review at a time.
 - Model request timeout: 150 seconds; browser timeout: 180 seconds.
