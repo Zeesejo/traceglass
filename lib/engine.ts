@@ -112,18 +112,29 @@ function normalize(text: string) {
   return /[\p{L}\p{N}]/u.test(normalized) ? normalized : '';
 }
 
-/** Index a snapshot of source passages once for a multi-claim review. */
-export function createRetriever(sources: Source[]) {
+/**
+ * Index a snapshot of source passages once for a multi-claim review.
+ * An optional length bound excludes passages before ranking and limiting results.
+ */
+export function createRetriever(
+  sources: Source[],
+  { maxQuoteLength = Infinity }: { maxQuoteLength?: number } = {},
+) {
   const passages = sources.flatMap((source) => {
     let cursor = 0;
-    return sentences(source.text).map((quote) => {
+    return sentences(source.text).flatMap((quote) => {
       const start = source.text.indexOf(quote, cursor);
       cursor = start + quote.length;
-      return {
-        evidence: { sourceId: source.id, quote, start, end: cursor },
-        normalized: normalize(quote),
-        terms: new Set(tokens(quote)),
-      };
+      // Advance the offset even for omitted passages, which may contain a
+      // later eligible quote verbatim.
+      if (quote.length > maxQuoteLength) return [];
+      return [
+        {
+          evidence: { sourceId: source.id, quote, start, end: cursor },
+          normalized: normalize(quote),
+          terms: new Set(tokens(quote)),
+        },
+      ];
     });
   });
   return (claim: string, limit = 3): Evidence[] => {
