@@ -161,3 +161,48 @@ void test('punctuation-only passages cannot establish support', () => {
   assert.deepEqual(retrieve(draft, sources), []);
   assert.equal(baselineReview({ draft, sources }).claims[0].verdict, 'missing');
 });
+
+void test('numeric conflict flags opposite signs and changed scientific notation', () => {
+  for (const [draft, text] of [
+    ['Temperature changed by -5 degrees.', 'Temperature changed by 5 degrees.'],
+    ['Tracking error changed by +2.5%.', 'Tracking error changed by −2.5%.'],
+    [
+      'The controller tolerance was 1e-3 meters.',
+      'The controller tolerance was 2e-3 meters.',
+    ],
+    [
+      'The controller tolerance was 1e-3 meters.',
+      'The controller tolerance was 1e+3 meters.',
+    ],
+  ]) {
+    const source = { id: 's', title: 'Source', text };
+    const claim = baselineReview({ draft, sources: [source] }).claims[0];
+    assert.equal(claim.verdict, 'conflict', draft);
+    const evidence = claim.evidence[0];
+    assert.equal(text.slice(evidence.start, evidence.end), evidence.quote);
+  }
+});
+
+void test('numeric conflict avoids differences based only on sign typography', () => {
+  for (const [draft, text] of [
+    ['Temperature changed by -5 degrees.', 'Temperature changed by −5 degrees.'],
+    ['Temperature changed by +5 degrees.', 'Temperature changed by 5 degrees.'],
+    [
+      'The controller tolerance was 1E−3 meters.',
+      'The controller tolerance was 1e-3 meters.',
+    ],
+    [
+      'The controller tolerance was 1e+3 meters.',
+      'The controller tolerance was 1e3 meters.',
+    ],
+    ['Samples ranged from 5-10 units.', 'Samples ranged from 5–10 units.'],
+    ['Sensor-5 recorded eight samples.', 'Sensor 5 recorded eight samples.'],
+    ['Capteuré-5 recorded eight samples.', 'Capteuré 5 recorded eight samples.'],
+  ]) {
+    const claim = baselineReview({
+      draft,
+      sources: [{ id: 's', title: 'Source', text }],
+    }).claims[0];
+    assert.equal(claim.verdict, 'review', draft);
+  }
+});
