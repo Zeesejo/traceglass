@@ -100,7 +100,19 @@ function tokens(text: string) {
   ];
 }
 function numbers(text: string): string[] {
-  return text.match(/\b\d+(?:[.,]\d+)*(?:%|\b)/g) ?? [];
+  // Preserve signs and exponents on standalone numeric literals, but do
+  // not interpret a hyphen in a range or identifier as a leading minus.
+  const literals =
+    text.match(
+      /(?:(?<![\p{L}\p{N}\p{M}_])[+−-])?\b\d+(?:[.,]\d+)*(?:[eE][+−-]?\d+)?(?:%|\b)/gu,
+    ) ?? [];
+  return literals.map((literal) =>
+    literal
+      .toLowerCase()
+      .replace(/−/g, '-')
+      .replace(/^\+/, '')
+      .replace(/e\+/, 'e'),
+  );
 }
 function overlap(a: string[], b: ReadonlySet<string>) {
   return a.filter((t) => b.has(t)).length / Math.max(1, a.length);

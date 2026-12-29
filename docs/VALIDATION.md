@@ -8,6 +8,8 @@ Run npm run typecheck, npm run lint, and npm run build for the remaining release
 
 Model transport tests also verify refusal of HTTP redirects using two separate loopback test servers.
 
+Numeric-conflict regressions cover opposite signs, changed mantissas and exponents, equivalent plus/minus notation, and hyphens in ranges and identifiers. Evidence quotes retain their original source offsets. These checks do not establish numeric equivalence or factual accuracy.
+
 Exact-match regression cases distinguish questions from assertions, differently capitalized scientific terms, and punctuation-only passages while preserving original offsets and whitespace-tolerant matching.
 
 Local HTTP regression checks also send malformed request targets directly to a loopback server and verify it remains healthy. JSON media type checks accept case-insensitive `application/json` with parameters, reject lookalike names, and never invoke the reviewer for rejected content types.
