@@ -100,14 +100,18 @@ export function validateModelReview(
       if (
         !e ||
         typeof e.quote !== 'string' ||
-        e.quote.trim().length < 8 ||
+        !e.quote.trim() ||
         typeof e.sourceId !== 'string'
       ) {
         invalid = true;
         return [];
       }
+      // Accept complete passages regardless of length. Keep the minimum for excerpts.
+      const allowsExcerpt = e.quote.trim().length >= 8;
       const candidate = original.candidates.find(
-        (c) => c.sourceId === e.sourceId && c.quote.includes(e.quote),
+        (c) =>
+          c.sourceId === e.sourceId &&
+          (allowsExcerpt ? c.quote.includes(e.quote) : c.quote === e.quote),
       );
       const source = prepared.sources.find((s) => s.id === e.sourceId) as
         | Source

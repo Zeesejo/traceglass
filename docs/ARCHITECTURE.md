@@ -16,7 +16,7 @@ Ties within the same rank preserve source order. A review builds a temporary ind
 
 The same retrieved candidates are passed to Ollama with a JSON Schema. The model labels each original sentence and supplies short reasoning plus verbatim quotes. Input text is explicitly treated as untrusted data in the system prompt. The model has no tools, credentials, or file access through this application.
 
-The output validator enforces claim identity, completeness, allowed verdicts, evidence limits, and quote provenance within the retrieved candidates for that claim. Invalid provenance downgrades the claim. Original draft text is never taken from model output.
+The output validator enforces claim identity, completeness, allowed verdicts, evidence limits, and quote provenance within the retrieved candidates for that claim. Excerpts require at least eight UTF-16 code units after trimming. Shorter nonblank quotes are accepted when they reproduce an entire retrieved passage verbatim. Invalid provenance downgrades the claim. Original draft text is never taken from model output.
 
 Correct quotes do not prove entailment. Prompt injection and semantic mistakes remain possible; human inspection remains essential.
 
