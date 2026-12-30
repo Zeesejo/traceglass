@@ -142,3 +142,64 @@ void test('AI preparation includes an exact candidate after tied near matches', 
   assert.equal(prepared.claims[0].candidates[0].sourceId, 's4');
   assert.equal(prepared.claims[0].candidates[0].quote, draft);
 });
+
+void test('accepts complete short passages with their original offsets', async () => {
+  const sources = [
+    { id: 'ja', title: 'Status', text: '😀 Intro.\r\n  停止。' },
+    { id: 'en', title: 'Status', text: '  It is.' },
+  ];
+  const result = await aiReview(
+    { draft: '停止。\nIt is.', sources },
+    {
+      fetcher: async () => {
+        const claims = [
+          { id: 'c1', sourceId: 'ja', quote: '停止。' },
+          { id: 'c2', sourceId: 'en', quote: 'It is.' },
+        ].map(({ id, sourceId, quote }) => ({
+          id,
+          verdict: 'supported',
+          reason: 'The source states this directly.',
+          evidence: [{ sourceId, quote }],
+        }));
+        return Response.json({
+          message: { content: JSON.stringify({ claims }) },
+        });
+      },
+    },
+  );
+
+  assert.deepEqual(result.claims.map((claim) => claim.verdict), [
+    'supported',
+    'supported',
+  ]);
+  assert.deepEqual(result.claims.map((claim) => claim.evidence[0]), [
+    { sourceId: 'ja', quote: '停止。', start: 13, end: 16 },
+    { sourceId: 'en', quote: 'It is.', start: 2, end: 8 },
+  ]);
+});
+
+void test('rejects short fragments, unrelated passages and blank quotations', () => {
+  const input = {
+    draft: '停止。',
+    sources: [
+      { id: 'ja', title: 'Status', text: '停止。\n準備完了。' },
+      { id: 'en', title: 'Status', text: 'Ready.' },
+    ],
+  };
+  const prepared = prepareReview(input);
+  for (const [sourceId, quote] of [
+    ['ja', '停止'],
+    ['ja', '準備完了。'],
+    ['en', '停止。'],
+    ['ja', ' '],
+    ['ja', ''],
+  ]) {
+    const review = validateModelReview(
+      { claims: [{ ...good.claims[0], evidence: [{ sourceId, quote }] }] },
+      prepared,
+      'test',
+    );
+    assert.equal(review.claims[0].verdict, 'review', JSON.stringify(quote));
+    assert.deepEqual(review.claims[0].evidence, []);
+  }
+});
